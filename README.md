@@ -1,3 +1,9 @@
+# TODO List
+- Sticky scroll
+- Make the flows actually look pretty
+- More fluid animations
+
+
 # bun-react-tailwind-template
 
 To install dependencies:

@@ -67,27 +67,29 @@ export const NODES = {
 
 export type Node = keyof typeof NODES;
 
+/**  `Auto` constructs a bezier curve using two end points. */
 export type FlowCurve =
   { type: "auto" } | { type: "manual"; path: [number, number][] };
 
-export type FlowEndingDirection = "top" | "bottom" | "left" | "right";
+export type FlowEndDirection = "top" | "bottom" | "left" | "right";
+
+export type FlowSide = "start" | "end";
+
+export type FlowEndPlacement = {
+  node: Node;
+  direction: FlowEndDirection;
+};
 
 export type FlowUnderlying = {
   name: string;
-  start: {
-    node: Node;
-    direction: FlowEndingDirection;
-  };
-  end: {
-    node: Node;
-    direction: FlowEndingDirection;
-  };
+  start: FlowEndPlacement;
+  end: FlowEndPlacement;
   curve: FlowCurve;
 };
 
 export const FLOWS = {
-  income: {
-    name: "Income",
+  wages: {
+    name: "Wages",
     start: {
       node: "resource_market",
       direction: "right",
@@ -96,10 +98,38 @@ export const FLOWS = {
       node: "households",
       direction: "top",
     },
-    curve: { type: "manual", path: [] },
+    curve: { type: "auto" },
+  },
+  profit: {
+    name: "Profit",
+    start: {
+      node: "resource_market",
+      direction: "right",
+    },
+    end: {
+      node: "households",
+      direction: "top",
+    },
+    curve: { type: "auto" },
   },
 } as const satisfies Record<string, FlowUnderlying>;
 
 export type Flow = keyof typeof FLOWS;
+
+export type PlacementKey = `${Node}:${FlowEndDirection}`;
+
+export function toKey(p: FlowEndPlacement): PlacementKey {
+  return `${p.node}:${p.direction}`;
+}
+
+export function fromKey(k: PlacementKey): FlowEndPlacement {
+  const [node, direction] = k.split(":") as [Node, FlowEndDirection];
+  return { node, direction };
+}
+
+export type ComputedFlowEndPosition = {
+  start: [number, number];
+  end: [number, number];
+};
 
 export type GraphElement = Node | Flow;

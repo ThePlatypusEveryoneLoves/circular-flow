@@ -7,7 +7,7 @@ import {
 } from "motion/react";
 import { SceneGraph } from "./components/scene-manager";
 import { STEPS } from "./data/animations";
-import { NodeStyleProperties } from "./components/graph-element";
+import { NodeStyleProperties } from "./components/create-node";
 
 const NODE_STYLE: NodeStyleProperties = new NodeStyleProperties();
 

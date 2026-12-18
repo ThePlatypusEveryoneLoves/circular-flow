@@ -64,4 +64,22 @@ export const STEPS: AnimationStep[] = [
       height_finish: 0,
     },
   },
+  {
+    type: "AnimateEdge",
+    edge: "profit",
+    animation: {
+      type: "draw",
+      height_trigger: 0,
+      height_finish: 0,
+    },
+  },
+  {
+    type: "AnimateEdge",
+    edge: "wages",
+    animation: {
+      type: "draw",
+      height_trigger: 0,
+      height_finish: 0,
+    },
+  },
 ];
