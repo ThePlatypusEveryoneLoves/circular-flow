@@ -132,4 +132,27 @@ export type ComputedFlowEndPosition = {
   end: [number, number];
 };
 
-export type GraphElement = Node | Flow;
+export type ElementType = "Node" | "Flow";
+export type GraphElement = `Node:${Node}` | `Flow:${Flow}`;
+
+export function toGraphElement(
+  type: ElementType,
+  element_name: Node | Flow,
+): GraphElement {
+  if (type == "Node") {
+    return `Node:${element_name as Node}`;
+  } else {
+    return `Flow:${element_name as Flow}`;
+  }
+}
+
+export function fromGraphElement(element_key: GraphElement): {
+  type: ElementType;
+  element_name: Node | Flow;
+} {
+  const [type, element_name] = element_key.split(":") as [
+    ElementType,
+    Node | Flow,
+  ];
+  return { type, element_name };
+}

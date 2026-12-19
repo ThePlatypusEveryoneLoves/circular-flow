@@ -1,8 +1,15 @@
-import type { AnimationProps, AnimationStep } from "@/models/animation";
+// TODO: Make this generalizable to more than just the circular flow lol
+import type {
+  AnimationStep,
+  AnimationStepLabel,
+  ElementAnimationType,
+} from "@/models/animation";
 import {
   FLOWS,
+  fromGraphElement,
   fromKey,
   NODES,
+  toGraphElement,
   toKey,
   type ComputedFlowEndPosition,
   type Flow,
@@ -15,29 +22,13 @@ import {
 } from "@/models/nodes";
 import { type ReactNode } from "react";
 import { CreateNode, NodeStyleProperties } from "./create-node";
-import { CreateEdge } from "./create-flow";
+import { CreateEdge, CreateEdgeMarker } from "./create-flow";
+import { useGSAP } from "@gsap/react";
+import { gsap } from "gsap";
 
-// Separate the animation steps by the `GraphElement` that they act upon
-function separateElementSteps(
-  steps: AnimationStep[],
-): Map<GraphElement, { type: "node" | "edge"; steps: AnimationProps[] }> {
-  const element_steps = steps.reduce((element_steps, step) => {
-    const element: GraphElement =
-      step.type == "AnimateNode" ? step.node : step.edge;
-
-    const type = step.type == "AnimateNode" ? "node" : "edge";
-
-    element_steps.set(element, {
-      type,
-      steps: [...(element_steps.get(element)?.steps ?? []), step.animation],
-    });
-
-    return element_steps;
-  }, new Map<GraphElement, { type: "node" | "edge"; steps: AnimationProps[] }>());
-
-  return element_steps;
-}
-
+const tempAssert = (cond: boolean) => {
+  if (cond) throw new Error(String(cond));
+};
 /**
  * Compute the coordinates to evenly separate `num_flows` alongside one side of a `Node`
  */
@@ -79,6 +70,7 @@ function computeNodeEdgeEndPositions(
 
 function computeAllEdgeEndPositions(
   edges: Flow[],
+
   node_style: NodeStyleProperties,
 ): Map<Flow, ComputedFlowEndPosition> {
   const deduped_edges = Array.from(new Set(edges));
@@ -128,56 +120,189 @@ function computeAllEdgeEndPositions(
 }
 
 export function SceneGraph({
-  steps,
+  stepTimeline,
   node_style,
 }: {
-  steps: AnimationStep[];
+  stepTimeline: Record<AnimationStepLabel, AnimationStep[]>;
   node_style: NodeStyleProperties;
 }) {
-  const element_steps = separateElementSteps(steps);
-
-  const elements: Map<GraphElement, ReactNode> = new Map();
-
+  const steps = Object.values(stepTimeline).flat();
   const flow_endings = computeAllEdgeEndPositions(
     steps.filter((step) => step.type == "AnimateEdge").map((step) => step.edge),
     node_style,
   );
 
-  let idx = 0;
-  for (const [element, { type, steps }] of element_steps.entries()) {
-    if (type == "node") {
-      elements.set(
-        element,
+  useGSAP(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const timeline = createTimeline(stepTimeline);
+  });
+
+  const element_set = [
+    ...new Set(
+      steps
+        .filter(
+          (step) => step.type == "AnimateNode" || step.type == "AnimateEdge",
+        )
+        .map((step) => {
+          const element_underlying =
+            step.type == "AnimateNode" ? step.node : step.edge;
+
+          const type = step.type == "AnimateNode" ? "Node" : "Flow";
+
+          return toGraphElement(type, element_underlying);
+        }),
+    ),
+  ];
+
+  const elements: Map<GraphElement, ReactNode> = new Map();
+
+  element_set.forEach((element, idx) => {
+    const { type, element_name } = fromGraphElement(element);
+    let node: ReactNode;
+    if (type == "Node") {
+      node = (
         <CreateNode
-          node={NODES[element as Node]}
-          steps={steps}
+          id={element_name as Node}
+          node={NODES[element_name as Node]}
           key={idx}
           style={node_style}
-        />,
+        />
       );
     } else {
-      elements.set(
-        element,
+      node = (
         <CreateEdge
-          flow={FLOWS[element as Flow]}
-          steps={steps}
-          flow_endings={flow_endings.get(element as Flow)!}
+          id={element_name as Flow}
+          flow={FLOWS[element_name as Flow]}
+          flow_endings={flow_endings.get(element_name as Flow)!}
           key={idx}
-        />,
+        />
       );
     }
-
-    idx++;
-  }
+    elements.set(element, node);
+  });
 
   return (
-    <div>
-      <div className="w-screen h-screen sticky top-0">
-        <svg className="w-screen h-screen" viewBox="0 0 1600 900">
-          {[...elements.entries().map(([, node]) => node)]}
-        </svg>
-      </div>
-      <div className="h-[50vh]"></div>
+    <div className="w-full h-full">
+      <svg className="w-full h-full" viewBox="0 0 1600 900">
+        <CreateEdgeMarker /> { /* TODO: Actually get markers to work */}
+        {[...elements.entries().map(([, node]) => node)]}
+      </svg>
     </div>
   );
+}
+
+export function createTimeline(
+  steps: Record<AnimationStepLabel, AnimationStep[]>,
+): gsap.core.Timeline {
+  const timeline = gsap.timeline({
+    scrollTrigger: {
+      trigger: ".scene",
+      pin: true, // pin the trigger element while active
+      start: "top top", // when the top of the trigger hits the top of the viewport
+      end: "+=3000",
+      scrub: 1, // smooth scrubbing, takes 1 second to "catch up" to the scrollbar
+      pinSpacing: true,
+      markers: true,
+    },
+  });
+
+  for (const [untranslated_pos, sub_steps] of Object.entries(steps)) {
+    // Create label if it doesn't already exist
+    if (!isOffset(untranslated_pos)) {
+      timeline.addLabel(untranslated_pos);
+    }
+
+    for (const step of sub_steps) {
+      addStep(timeline, untranslated_pos, step);
+    }
+  }
+  timeline.addLabel("__ANIMATION_END");
+
+  return timeline;
+}
+
+export function addStep(
+  timeline: gsap.core.Timeline,
+  untranslated_pos: string,
+  step: AnimationStep,
+): gsap.core.Timeline {
+  const positionParameter = isOffset(untranslated_pos)
+    ? createOffsetGSAPParameter(timeline, untranslated_pos)
+    : untranslated_pos;
+
+  type TweenFunc = "to" | "from";
+  const STEP_VARS: Record<ElementAnimationType, [TweenFunc, gsap.TweenVars]> = {
+    slideTop: ["from", { y: -100 }],
+    slideBottom: ["from", { y: 100 }],
+    slideLeft: ["from", { x: -100 }],
+    slideRight: ["from", { x: 100 }],
+    fadeIn: ["from", { opacity: 0 }],
+    scaleUp: ["from", { scale: 0 }],
+    draw: ["from", { drawSVG: 0 }],
+    fadeOut: ["to", { opacity: 0 }],
+  } as const;
+
+  if (!(
+    step.type == "AnimateNode" || step.type == "AnimateEdge"
+  )) // Temporary for now
+  {
+    throw new Error("scene animation not supported for now");
+  }
+  const target_element = step.type == "AnimateNode" ? step.node : step.edge;
+  let target_class = `.${target_element}`;
+  const [tween_func, vars] = STEP_VARS[step.animation.type];
+
+  // (Weird) edge case to deal with — GSAP can't animate drawing text, so the target class should only be the box itself
+  // Text must be animated separately
+  if (step.type == "AnimateNode" && step.animation.type == "draw") {
+    target_class = `.${target_element}-box`;
+  }
+
+  timeline[tween_func](target_class, vars, positionParameter);
+
+  return timeline;
+}
+
+function isOffset(position: string) {
+  return position.includes("+") || position.includes("-");
+}
+
+/** Precondition: position is an offset */
+function createOffsetGSAPParameter(
+  timeline: gsap.core.Timeline,
+  untranslated_pos: string,
+) {
+  tempAssert(isOffset(untranslated_pos));
+  let label: string;
+  let strOffset: string;
+  let offset: number;
+
+  // Check which direction the offset travels
+  if (untranslated_pos.includes("+")) {
+    // Positive offset from a label
+    [label, strOffset] = untranslated_pos.split("+", 2) as [string, string];
+    offset = Number(strOffset);
+  } else {
+    // Negative offset from a label
+    [label, strOffset] = untranslated_pos.split("-", 2) as [string, string];
+    offset = -Number(strOffset);
+  }
+
+  const sorted_labels = Object.entries(timeline.labels).sort(
+    ([, total_duration_1], [, total_duration_2]) =>
+      total_duration_1 - total_duration_2,
+  );
+
+  const label_idx = sorted_labels.findIndex(
+    ([label_name]) => label_name == label,
+  );
+
+  // Calculate the duration of the label by doing the (total duration of the next label) - (total duration of this label)
+  // If the next label doesn't exist (i.e. this label is the last one), find the totalDuration of the timeline since it still represents the total length
+  const duration =
+    (sorted_labels[label_idx + 1]?.[1] || timeline.totalDuration()) -
+    sorted_labels[label_idx]![1];
+
+  const positionParameter = sorted_labels[label_idx]![1] + duration * offset;
+  return positionParameter.toString();
 }

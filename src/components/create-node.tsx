@@ -1,7 +1,4 @@
-import type { AnimationProps } from "@/models/animation";
-import { type NodeUnderlying } from "@/models/nodes";
-import { motion, useScroll, type MotionStyle } from "motion/react";
-import { useValueInterpolator } from "./interpolator";
+import { type Node, type NodeUnderlying } from "@/models/nodes";
 
 export class NodeStyleProperties {
   width: number = 160;
@@ -13,68 +10,18 @@ export class NodeStyleProperties {
 
 /// TODO: Handle spinning all elements in a circle
 export function CreateNode({
+  id,
   node,
-  steps,
   style,
 }: {
+  id: Node;
   node: NodeUnderlying;
-  steps: AnimationProps[];
   style: NodeStyleProperties;
 }) {
-  const { scrollYProgress } = useScroll();
-
-  const draw_progress = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    { draw: [0, 1] },
-    1,
-  );
-
-  const element_style_attributes: MotionStyle = {};
-  const wrapper_style_attributes: MotionStyle = {};
-
-  element_style_attributes.opacity = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      fadeIn: [0, 1],
-      fadeOut: [1, 0],
-    },
-    1,
-  );
-
-  element_style_attributes.x = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      slideLeft: [-20, 0],
-      slideRight: [20, 0],
-    },
-    0,
-  );
-
-  element_style_attributes.y = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      slideTop: [-20, 0],
-      slideBottom: [20, 0],
-    },
-    0,
-  );
-
-  wrapper_style_attributes.scale = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      scaleUp: [0, 1],
-    },
-    1,
-  );
-
   return (
-    <motion.g style={wrapper_style_attributes}>
-      <motion.rect
+    <g className={id}>
+      <rect
+        className={`${id}-box`}
         x={node.x - style.width / 2}
         y={node.y - style.height / 2}
         width={style.width}
@@ -83,11 +30,9 @@ export function CreateNode({
         strokeDashoffset={0.75}
         strokeWidth={style.stroke_width}
         stroke={style.stroke_color}
-        style={element_style_attributes}
-        pathLength={draw_progress}
         fill={"none"}
       />
-      <motion.text
+      <text
         x={node.x}
         y={node.y}
         width={"auto"}
@@ -95,11 +40,9 @@ export function CreateNode({
         stroke={"#000000FF"}
         textAnchor={"middle"}
         dominantBaseline={"middle"}
-        style={element_style_attributes}
       >
         {node.name}
-      </motion.text>
-      <circle cx={node.x} cy={node.y} r={10} />
-    </motion.g>
+      </text>
+    </g>
   );
 }

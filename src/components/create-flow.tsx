@@ -1,7 +1,8 @@
-import type { AnimationProps } from "@/models/animation";
-import type { ComputedFlowEndPosition, FlowUnderlying } from "@/models/nodes";
-import { motion, useScroll, type MotionStyle } from "motion/react";
-import { useValueInterpolator } from "./interpolator";
+import type {
+  ComputedFlowEndPosition,
+  Flow,
+  FlowUnderlying,
+} from "@/models/nodes";
 
 export function CatmullRomToBezierString(
   points: [number, number][],
@@ -117,14 +118,33 @@ function AutoPathToBezierString(
 
   return `M ${start.join(" ")} C ${[midpoint_1, midpoint_2, end].join(" ")}`;
 }
+
+export function CreateEdgeMarker() {
+  return (
+    <defs>
+      {/* A marker to be used as an arrowhead */}
+      <marker
+        id="edge-end-marker"
+        viewBox="0 0 10 10"
+        refX="5"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto-start-reverse"
+      >
+        <path d="M 0 0 L 10 5 L 0 10 z" />
+      </marker>
+    </defs>
+  );
+}
 // TODO
 export function CreateEdge({
+  id,
   flow,
-  steps,
   flow_endings,
 }: {
+  id: Flow;
   flow: FlowUnderlying;
-  steps: AnimationProps[];
   flow_endings: ComputedFlowEndPosition;
 }) {
   let points: string;
@@ -134,68 +154,22 @@ export function CreateEdge({
     points = AutoPathToBezierString(flow, flow_endings);
   }
 
-  const { scrollYProgress } = useScroll();
-
-  const element_style_attributes: MotionStyle = {};
-
-  element_style_attributes.opacity = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      fadeIn: [0, 1],
-      fadeOut: [1, 0],
-    },
-    1,
-  );
-
-  element_style_attributes.x = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      slideLeft: [-20, 0],
-      slideRight: [20, 0],
-    },
-    0,
-  );
-
-  element_style_attributes.y = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      slideTop: [-20, 0],
-      slideBottom: [20, 0],
-    },
-    0,
-  );
-
-  element_style_attributes.scale = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    {
-      scaleUp: [0, 1],
-    },
-    1,
-  );
-
-  element_style_attributes.pathLength = useValueInterpolator(
-    scrollYProgress,
-    steps,
-    { draw: [0, 1] },
-    1,
-  );
-
   return (
     <g>
+      {/* temporary points for tracking*/}
       {getPoints(flow, flow_endings).map((point, idx) => (
         <circle cx={point[0]} cy={point[1]} r={2} key={idx} />
       ))}
-      <motion.path
+      {/*<marker>*/}
+      <path
+        className={id}
         d={points}
-        style={element_style_attributes}
         strokeWidth={2}
         fill={"none"}
         stroke={"black"}
+        markerEnd="edge-end-marker"
       />
+      {/*</marker>*/}
     </g>
   );
 }
