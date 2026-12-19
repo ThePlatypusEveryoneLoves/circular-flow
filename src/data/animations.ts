@@ -7,35 +7,35 @@ export const STEPS: Record<string, AnimationStep[]> = {
       node: "households",
       animation: {
         type: "scaleUp",
-        height_trigger: 0,
-        height_finish: 0,
+        duration: 0.2,
       },
     },
     {
       type: "AnimateNode",
       node: "businesses",
       animation: {
-        type: "scaleUp",
-        height_trigger: 0,
-        height_finish: 0,
+        type: "fadeIn",
       },
     },
     {
       type: "AnimateNode",
       node: "product_market",
       animation: {
-        type: "scaleUp",
-        height_trigger: 0,
-        height_finish: 0,
+        type: "slideBottom",
+      },
+    },
+    {
+      type: "AnimateNode",
+      node: "product_market",
+      animation: {
+        type: "fadeIn",
       },
     },
     {
       type: "AnimateNode",
       node: "resource_market",
       animation: {
-        type: "scaleUp",
-        height_trigger: 0,
-        height_finish: 0,
+        type: "draw",
       },
     },
     {
@@ -43,8 +43,6 @@ export const STEPS: Record<string, AnimationStep[]> = {
       node: "government",
       animation: {
         type: "scaleUp",
-        height_trigger: 0,
-        height_finish: 0,
       },
     },
     {
@@ -52,8 +50,6 @@ export const STEPS: Record<string, AnimationStep[]> = {
       node: "central_bank",
       animation: {
         type: "scaleUp",
-        height_trigger: 0,
-        height_finish: 0,
       },
     },
     {
@@ -61,8 +57,6 @@ export const STEPS: Record<string, AnimationStep[]> = {
       node: "financial_market",
       animation: {
         type: "scaleUp",
-        height_trigger: 0,
-        height_finish: 0,
       },
     },
   ],
@@ -72,8 +66,6 @@ export const STEPS: Record<string, AnimationStep[]> = {
       edge: "profit",
       animation: {
         type: "draw",
-        height_trigger: 0,
-        height_finish: 0,
       },
     },
     {
@@ -81,8 +73,6 @@ export const STEPS: Record<string, AnimationStep[]> = {
       edge: "wages",
       animation: {
         type: "draw",
-        height_trigger: 0,
-        height_finish: 0,
       },
     },
   ],

@@ -7,7 +7,7 @@ import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 // ScrollSmoother requires ScrollTrigger
 import { ScrollSmoother } from "gsap/ScrollSmoother";
-import { SceneGraph } from "./components/scene-manager";
+import { SceneGraph } from "./components/scene-graph";
 import { NodeStyleProperties } from "./components/create-node";
 import { STEPS } from "./data/animations";
 

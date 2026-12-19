@@ -12,26 +12,27 @@ export type ElementAnimationType =
 
 export type SceneAnimationType = "spin"; // Only one for now
 
-export type AnimationProps = {
-  type: ElementAnimationType;
-  height_trigger: number;
-  height_finish: number;
+export type AnimationProps<
+  T extends ElementAnimationType | SceneAnimationType,
+> = {
+  type: T;
+  duration?: number;
 };
 
 export type AnimationStep =
   | {
       type: "AnimateNode";
       node: Node;
-      animation: AnimationProps;
+      animation: AnimationProps<ElementAnimationType>;
     }
   | {
       type: "AnimateEdge";
       edge: Flow;
-      animation: AnimationProps;
+      animation: AnimationProps<ElementAnimationType>;
     }
   | {
       type: "AnimateScene";
-      animation: SceneAnimationType;
+      animation: AnimationProps<SceneAnimationType>;
     };
 
 /**
