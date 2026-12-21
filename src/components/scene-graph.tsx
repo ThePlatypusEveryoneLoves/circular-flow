@@ -9,16 +9,13 @@ import {
   type GraphElement,
   type Node,
 } from "@/models/nodes";
-import { type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { CreateNode, NodeStyleProperties } from "./create-node";
 import { CreateEdge, CreateEdgeMarker } from "./create-flow";
 import { useGSAP } from "@gsap/react";
 import { computeAllEdgeEndPositions } from "./layout-helper";
 import { createTimeline } from "./timeline-helper";
 
-/**
- * Compute the coordinates to evenly separate `num_flows` alongside one side of a `Node`
- */
 export function SceneGraph({
   stepTimeline,
   node_style,
@@ -27,14 +24,25 @@ export function SceneGraph({
   node_style: NodeStyleProperties;
 }) {
   const steps = Object.values(stepTimeline).flat();
+
+  const scene_ref = useRef<HTMLDivElement>(null);
+  useGSAP(
+    () => {
+      const scene_element = scene_ref.current;
+      if (scene_element == null) {
+        throw new Error(
+          "Scene hasn't been constructed yet. This should never occur!",
+        );
+      }
+      createTimeline(stepTimeline, scene_element);
+    },
+    { scope: scene_ref },
+  );
+
   const flow_endings = computeAllEdgeEndPositions(
     steps.filter((step) => step.type == "AnimateEdge").map((step) => step.edge),
     node_style,
   );
-
-  useGSAP(() => {
-    createTimeline(stepTimeline);
-  });
 
   const element_set = [
     ...new Set(
@@ -81,11 +89,16 @@ export function SceneGraph({
   });
 
   return (
-    <div className="w-full h-full">
-      <svg className="w-full h-full" viewBox="0 0 1600 900">
-        <CreateEdgeMarker /> {/* TODO: Actually get markers to work */}
-        {[...elements.entries().map(([, node]) => node)]}
-      </svg>
+    <div
+      ref={scene_ref}
+      className="h-screen items-center justify-center flex flex-col"
+    >
+      <div className="w-full h-full">
+        <svg className="w-full h-full" viewBox="0 0 1600 900">
+          <CreateEdgeMarker /> {/* TODO: Actually get markers to work */}
+          {[...elements.entries().map(([, node]) => node)]}
+        </svg>
+      </div>
     </div>
   );
 }

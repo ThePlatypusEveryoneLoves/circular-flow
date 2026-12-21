@@ -33,15 +33,18 @@ export function CreateNode({
         fill={"none"}
       />
       <text
+        className={`${id}-text`}
         x={node.x}
         y={node.y}
-        width={"auto"}
-        height={"auto"}
-        stroke={"#000000FF"}
-        textAnchor={"middle"}
-        dominantBaseline={"middle"}
+        width="auto"
+        height="auto"
+        stroke="#000000FF"
+        textAnchor="middle"
+        dominantBaseline="middle"
       >
-        {node.name}
+        {Array.from(node.name).map((char, idx) => (
+          <tspan key={idx}>{char}</tspan>
+        ))}
       </text>
     </g>
   );

@@ -13,6 +13,9 @@ import {
 } from "@/models/nodes";
 import type { NodeStyleProperties } from "./create-node";
 
+/**
+ * Compute the coordinates to evenly separate `num_flows` alongside one side of a `Node`
+ */
 export function computeNodeEdgeEndPositions(
   num_flows: number,
   direction: FlowEndDirection,

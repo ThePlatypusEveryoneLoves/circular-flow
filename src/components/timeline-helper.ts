@@ -15,16 +15,18 @@ const STEP_VARS: Record<ElementAnimationType, [TweenFunc, gsap.TweenVars]> = {
   slideLeft: ["from", { x: -100 }],
   slideRight: ["from", { x: 100 }],
   fadeIn: ["from", { opacity: 0 }],
-  scaleUp: ["from", { scale: 0 }],
+  scaleUp: ["from", { scale: 0, transformOrigin: "center" }],
   draw: ["from", { drawSVG: 0 }],
   fadeOut: ["to", { opacity: 0 }],
 };
+
 export function createTimeline(
   steps: Record<AnimationStepLabel, AnimationStep[]>,
+  scene_element: HTMLDivElement,
 ): gsap.core.Timeline {
   const timeline = gsap.timeline({
     scrollTrigger: {
-      trigger: ".scene",
+      trigger: scene_element,
       pin: true, // pin the trigger element while active
       start: "top top", // when the top of the trigger hits the top of the viewport
       end: "+=3000",
@@ -41,6 +43,7 @@ export function createTimeline(
     },
   });
 
+  // TODO: Add spacing between labels
   for (const [untranslated_pos, sub_steps] of Object.entries(steps)) {
     // Create label if it doesn't already exist
     if (!isOffset(untranslated_pos)) {
@@ -72,12 +75,23 @@ function addStep(
   const target_element = step.type == "AnimateNode" ? step.node : step.edge;
   let target_class = `.${target_element}`;
 
-  // eslint-disable-next-line prefer-const
-  let [tween_func, vars] = STEP_VARS[step.animation.type];
+  const [tween_func, vars] = STEP_VARS[step.animation.type];
 
-  // (Weird) edge case to deal with — GSAP can't animate drawing text, so the target class should only be the box itself
-  // Text must be animated separately
+  // (Weird) edge case to deal with — GSAP can't animate drawing text, so the target class for the actual draw animation must be changed
+  // Text must be animated separately so we also do that here
   if (step.type == "AnimateNode" && step.animation.type == "draw") {
+    timeline.from(
+      `.${target_element}-text tspan`,
+      {
+        opacity: 0,
+        duration: step.animation.duration ?? DEFAULT_DURATION,
+        stagger: {
+          amount: 0.5,
+        },
+      },
+      positionParameter,
+    );
+
     target_class = `.${target_element}-box`;
   }
 
@@ -94,7 +108,7 @@ function addStep(
 }
 
 function isOffset(position: string) {
-  return position.includes("+=") || position.includes("-=");
+  return position.includes("@");
 }
 
 /** Precondition: position is an offset */
@@ -103,21 +117,17 @@ function createOffsetGSAPParameter(
   untranslated_pos: string,
 ) {
   if (!isOffset(untranslated_pos)) {
-    throw new Error(`createOffsetGSAPParameter did not recieve an offset position ${untranslated_pos}`)
+    throw new Error(
+      `createOffsetGSAPParameter did not receive an offset position ${untranslated_pos}`,
+    );
   }
-  let label: string;
-  let strOffset: string;
-  let offset: number;
 
-  // Check which direction the offset travels
-  if (untranslated_pos.includes("+=")) {
-    // Positive offset from a label
-    [label, strOffset] = untranslated_pos.split("+=", 2) as [string, string];
-    offset = Number(strOffset);
-  } else {
-    // Negative offset from a label
-    [label, strOffset] = untranslated_pos.split("-=", 2) as [string, string];
-    offset = -Number(strOffset);
+  const [label, strOffset] = untranslated_pos.split("@", 2) as [string, string];
+  const offset = Number(strOffset);
+  if (offset == 0) {
+    console.warn(
+      `Received "${untranslated_pos}" with undefined offset. Defaulting to 0`,
+    );
   }
 
   if (isNaN(offset)) {

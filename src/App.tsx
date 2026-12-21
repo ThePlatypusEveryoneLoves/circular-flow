@@ -21,9 +21,10 @@ export function App() {
       <div className="mx-auto w-full pt-8 px-8 text-center flex flex-col justify-center items-center content-center z-10">
         <h1 className="text-5xl font-bold">Circular Flow</h1>
         <div className="p-10"></div>
-        <div className="scene h-screen items-center justify-center flex flex-col">
-          <SceneGraph stepTimeline={STEPS} node_style={new NodeStyleProperties()} />
-        </div>
+        <SceneGraph
+          stepTimeline={STEPS}
+          node_style={new NodeStyleProperties()}
+        />
       </div>
     </div>
   );
