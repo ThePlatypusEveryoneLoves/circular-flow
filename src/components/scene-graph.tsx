@@ -40,13 +40,6 @@ export function SceneGraph({
       createTimeline(
         stepTimeline,
         scene_element,
-        [
-          ...new Set(
-            steps
-              .filter((step) => step.type == "AnimateEdge")
-              .map((step) => step.edge),
-          ),
-        ],
         node_style,
       );
     },

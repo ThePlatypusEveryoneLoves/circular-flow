@@ -27,7 +27,6 @@ const STEP_VARS: Record<ElementAnimationType, [TweenFunc, gsap.TweenVars]> = {
 export function createTimeline(
   steps: Record<AnimationStepLabel, AnimationStep[]>,
   scene_element: HTMLDivElement,
-  flows: Flow[],
   node_style: NodeStyleProperties,
 ): gsap.core.Timeline {
   const timeline = gsap.timeline({
@@ -49,6 +48,15 @@ export function createTimeline(
     },
   });
 
+  const flows = [
+    ...new Set(
+      Object.values(steps)
+        .flat()
+        .filter((step) => step.type == "AnimateEdge")
+        .map((step) => step.edge),
+    ),
+  ];
+
   // TODO: Add spacing between labels
   for (const [untranslated_pos, sub_steps] of Object.entries(steps)) {
     // Create label if it doesn't already exist
@@ -57,7 +65,14 @@ export function createTimeline(
     }
 
     for (const step of sub_steps) {
-      addStep(timeline, scene_element, untranslated_pos, step, flows, node_style);
+      addStep(
+        timeline,
+        scene_element,
+        untranslated_pos,
+        step,
+        flows,
+        node_style,
+      );
     }
   }
   timeline.addLabel("__ANIMATION_END");
@@ -174,6 +189,33 @@ function createOffsetGSAPParameter(
   const positionParameter = sorted_labels[label_idx]![1] + duration * offset;
   return positionParameter.toString();
 }
+
+/**
+ * Rotates a point around the origin
+ *
+ *  https://en.wikipedia.org/wiki/2D_rotation#Formulation
+ */
+function rotatePointSVG(
+  { x, y }: { x: number; y: number },
+  { origin_x, origin_y }: { origin_x: number; origin_y: number },
+  theta: number,
+) {
+  // SVG coordinates where (0,0) is the top to cartesian coordinates where the center of the SVG is (0,0)
+  const world_x = x - origin_x;
+
+  // Y axis is flipped in SVG coordinates but the rotation still works
+  const world_y = y - origin_y;
+
+  const x_prime = world_x * Math.cos(theta) - world_y * Math.sin(theta);
+  const y_prime = world_x * Math.sin(theta) + world_y * Math.cos(theta);
+
+  // Back into svg coordinates
+  return {
+    x: x_prime + origin_x,
+    y: y_prime + origin_y,
+  };
+}
+
 function rotateScene(
   timeline: gsap.core.Timeline,
   scene_element: HTMLDivElement,
@@ -196,36 +238,16 @@ function rotateScene(
       immediateRender: false,
       onUpdate: () => {
         const node_midpoints_prime = Object.fromEntries(
-          Object.entries(NODES).map(([target_element, { x, y }]) => {
-            // Rotation around the origin
-            // https://en.wikipedia.org/wiki/2D_rotation#Formulation
-
-            // SVG coordinates where (0,0) is the top to cartesian coordinates where the center of the SVG is (0,0)
-            const world_x = x - origin_x;
-
-            // Y axis is flipped in SVG coordinates but the rotation still works
-            const world_y = y - origin_y;
-
-            const x_prime =
-              world_x * Math.cos(angle.theta) - world_y * Math.sin(angle.theta);
-            const y_prime =
-              world_x * Math.sin(angle.theta) + world_y * Math.cos(angle.theta);
-
-            // Back into svg coordinates
-            return [
-              target_element,
-              {
-                x: x_prime + origin_x,
-                y: y_prime + origin_y,
-              },
-            ];
-          }),
+          Object.entries(NODES).map(([target_element, { x, y }]) => [
+            target_element,
+            rotatePointSVG({ x, y }, { origin_x, origin_y }, angle.theta),
+          ]),
         ) as Record<Node, { x: number; y: number }>;
 
         Object.entries(node_midpoints_prime).forEach(
           ([target_element, { x, y }]) => {
-            // x and y are offsets, not the actual value
             const target_class = `.${target_element}`;
+            // x and y are offsets, not the actual value
             gsap.set(target_class, {
               x: x - NODES[target_element as Node].x,
               y: y - NODES[target_element as Node].y,
@@ -241,6 +263,7 @@ function rotateScene(
 
         // TODO: handle manual points
         flows.forEach((flow) => {
+          // @ts-expect-error No flows are currently set to have a manually set curve
           if (FLOWS[flow].curve.type == "manual") {
             throw new Error("Cannot handle manual curves for now");
           }
