@@ -76,4 +76,13 @@ export const STEPS: Record<string, AnimationStep[]> = {
       },
     },
   ],
+
+  end: [
+    {
+      type: "AnimateScene",
+      animation: {
+        type: "spin"
+      },
+    },
+  ],
 };

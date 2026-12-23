@@ -2,13 +2,12 @@
 import {
   FLOWS,
   fromKey,
-  NODES,
   toKey,
   type ComputedFlowEndPosition,
   type Flow,
   type FlowEndDirection,
   type FlowSide,
-  type NodeUnderlying,
+  type Node,
   type PlacementKey,
 } from "@/models/nodes";
 import type { NodeStyleProperties } from "./create-node";
@@ -19,13 +18,13 @@ import type { NodeStyleProperties } from "./create-node";
 export function computeNodeEdgeEndPositions(
   num_flows: number,
   direction: FlowEndDirection,
-  node_underlying: NodeUnderlying,
+  node_midpoint: { x: number; y: number },
   style: NodeStyleProperties,
 ): [number, number][] {
   // `node_underlying` stores the midpoint x and y which means we subtract by half of each direction to get the top left corner
 
-  const left = node_underlying.x - style.width / 2;
-  const top = node_underlying.y - style.height / 2;
+  const left = node_midpoint.x - style.width / 2;
+  const top = node_midpoint.y - style.height / 2;
 
   if (direction == "left" || direction == "right") {
     // flows should be laid out vertically
@@ -54,6 +53,7 @@ export function computeNodeEdgeEndPositions(
 export function computeAllEdgeEndPositions(
   edges: Flow[],
   node_style: NodeStyleProperties,
+  node_midpoints: Record<Node, { x: number; y: number }>,
 ): Map<Flow, ComputedFlowEndPosition> {
   const deduped_edges = Array.from(new Set(edges));
   const edge_ends = deduped_edges.flatMap(
@@ -76,7 +76,7 @@ export function computeAllEdgeEndPositions(
     const coordinates = computeNodeEdgeEndPositions(
       flows.length,
       parsed_key.direction,
-      NODES[parsed_key.node],
+      node_midpoints[parsed_key.node],
       node_style,
     );
 

@@ -19,7 +19,7 @@ export function CreateNode({
   style: NodeStyleProperties;
 }) {
   return (
-    <g className={id}>
+    <g className={`${id} graph-element`}>
       <rect
         className={`${id}-box`}
         x={node.x - style.width / 2}

@@ -4,8 +4,12 @@ import type {
   AnimationStepLabel,
   ElementAnimationType,
 } from "@/models/animation";
+import { FLOWS, NODES, type Flow, type Node } from "@/models/nodes";
 import { gsap } from "gsap";
-
+import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "./scene-graph";
+import { computeAllEdgeEndPositions } from "./layout-helper";
+import { NodeStyleProperties } from "./create-node";
+import { AutoPathToBezierString } from "./create-flow";
 const DEFAULT_DURATION = 1;
 
 type TweenFunc = "to" | "from";
@@ -23,6 +27,8 @@ const STEP_VARS: Record<ElementAnimationType, [TweenFunc, gsap.TweenVars]> = {
 export function createTimeline(
   steps: Record<AnimationStepLabel, AnimationStep[]>,
   scene_element: HTMLDivElement,
+  flows: Flow[],
+  node_style: NodeStyleProperties,
 ): gsap.core.Timeline {
   const timeline = gsap.timeline({
     scrollTrigger: {
@@ -51,7 +57,7 @@ export function createTimeline(
     }
 
     for (const step of sub_steps) {
-      addStep(timeline, untranslated_pos, step);
+      addStep(timeline, scene_element, untranslated_pos, step, flows, node_style);
     }
   }
   timeline.addLabel("__ANIMATION_END");
@@ -61,15 +67,27 @@ export function createTimeline(
 
 function addStep(
   timeline: gsap.core.Timeline,
+  scene_element: HTMLDivElement,
   untranslated_pos: string,
   step: AnimationStep,
+  flows: Flow[],
+  node_style: NodeStyleProperties,
 ): gsap.core.Timeline {
   const positionParameter = isOffset(untranslated_pos)
     ? createOffsetGSAPParameter(timeline, untranslated_pos)
     : untranslated_pos;
 
-  if (!(step.type == "AnimateNode" || step.type == "AnimateEdge")) {
-    throw new Error("scene animation not supported for now");
+  if (step.type == "AnimateScene") {
+    rotateScene(
+      timeline,
+      scene_element,
+      positionParameter,
+      step.animation.duration ?? DEFAULT_DURATION,
+      flows,
+      node_style,
+    );
+
+    return timeline;
   }
 
   const target_element = step.type == "AnimateNode" ? step.node : step.edge;
@@ -155,4 +173,89 @@ function createOffsetGSAPParameter(
 
   const positionParameter = sorted_labels[label_idx]![1] + duration * offset;
   return positionParameter.toString();
+}
+function rotateScene(
+  timeline: gsap.core.Timeline,
+  scene_element: HTMLDivElement,
+  positionParameter: string,
+  duration: number,
+  flows: Flow[],
+  node_style: NodeStyleProperties,
+): gsap.core.Timeline {
+  const angle = { theta: 0 };
+
+  const origin_x = VIEWPORT_WIDTH / 2;
+  const origin_y = VIEWPORT_HEIGHT / 2;
+
+  timeline.fromTo(
+    angle,
+    { theta: 0 },
+    {
+      theta: 8 * Math.PI,
+      duration,
+      immediateRender: false,
+      onUpdate: () => {
+        const node_midpoints_prime = Object.fromEntries(
+          Object.entries(NODES).map(([target_element, { x, y }]) => {
+            // Rotation around the origin
+            // https://en.wikipedia.org/wiki/2D_rotation#Formulation
+
+            // SVG coordinates where (0,0) is the top to cartesian coordinates where the center of the SVG is (0,0)
+            const world_x = x - origin_x;
+
+            // Y axis is flipped in SVG coordinates but the rotation still works
+            const world_y = y - origin_y;
+
+            const x_prime =
+              world_x * Math.cos(angle.theta) - world_y * Math.sin(angle.theta);
+            const y_prime =
+              world_x * Math.sin(angle.theta) + world_y * Math.cos(angle.theta);
+
+            // Back into svg coordinates
+            return [
+              target_element,
+              {
+                x: x_prime + origin_x,
+                y: y_prime + origin_y,
+              },
+            ];
+          }),
+        ) as Record<Node, { x: number; y: number }>;
+
+        Object.entries(node_midpoints_prime).forEach(
+          ([target_element, { x, y }]) => {
+            // x and y are offsets, not the actual value
+            const target_class = `.${target_element}`;
+            gsap.set(target_class, {
+              x: x - NODES[target_element as Node].x,
+              y: y - NODES[target_element as Node].y,
+            });
+          },
+        );
+
+        const flow_endings = computeAllEdgeEndPositions(
+          flows,
+          node_style,
+          node_midpoints_prime,
+        );
+
+        // TODO: handle manual points
+        flows.forEach((flow) => {
+          if (FLOWS[flow].curve.type == "manual") {
+            throw new Error("Cannot handle manual curves for now");
+          }
+
+          const points = AutoPathToBezierString(
+            FLOWS[flow],
+            flow_endings.get(flow)!,
+          );
+
+          gsap.set(`.${flow}`, { attr: { d: points } });
+        });
+      },
+    },
+    positionParameter,
+  );
+
+  return timeline;
 }

@@ -16,6 +16,9 @@ import { useGSAP } from "@gsap/react";
 import { computeAllEdgeEndPositions } from "./layout-helper";
 import { createTimeline } from "./timeline-helper";
 
+export const VIEWPORT_WIDTH = 1600;
+export const VIEWPORT_HEIGHT = 900;
+
 export function SceneGraph({
   stepTimeline,
   node_style,
@@ -34,7 +37,18 @@ export function SceneGraph({
           "Scene hasn't been constructed yet. This should never occur!",
         );
       }
-      createTimeline(stepTimeline, scene_element);
+      createTimeline(
+        stepTimeline,
+        scene_element,
+        [
+          ...new Set(
+            steps
+              .filter((step) => step.type == "AnimateEdge")
+              .map((step) => step.edge),
+          ),
+        ],
+        node_style,
+      );
     },
     { scope: scene_ref },
   );
@@ -42,6 +56,7 @@ export function SceneGraph({
   const flow_endings = computeAllEdgeEndPositions(
     steps.filter((step) => step.type == "AnimateEdge").map((step) => step.edge),
     node_style,
+    NODES,
   );
 
   const element_set = [
@@ -94,7 +109,10 @@ export function SceneGraph({
       className="h-screen items-center justify-center flex flex-col"
     >
       <div className="w-full h-full">
-        <svg className="w-full h-full" viewBox="0 0 1600 900">
+        <svg
+          className="w-full h-full"
+          viewBox={`0 0 ${VIEWPORT_WIDTH} ${VIEWPORT_HEIGHT}`}
+        >
           <CreateEdgeMarker /> {/* TODO: Actually get markers to work */}
           {[...elements.entries().map(([, node]) => node)]}
         </svg>

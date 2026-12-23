@@ -84,7 +84,7 @@ function getPoints(
   return [midpoint_1, midpoint_2];
 }
 
-function AutoPathToBezierString(
+export function AutoPathToBezierString(
   flow: FlowUnderlying,
   flow_endings: ComputedFlowEndPosition,
 ): string {
@@ -155,7 +155,7 @@ export function CreateEdge({
   }
 
   return (
-    <g>
+    <g className="graph-element">
       {/* temporary points for tracking*/}
       {getPoints(flow, flow_endings).map((point, idx) => (
         <circle cx={point[0]} cy={point[1]} r={2} key={idx} />
