@@ -27,7 +27,7 @@ export type AnimationStep =
     }
   | {
       type: "AnimateEdge";
-      edge: Flow;
+      flow: Flow;
       animation: AnimationProps<ElementAnimationType>;
     }
   | {

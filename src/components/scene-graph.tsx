@@ -47,7 +47,7 @@ export function SceneGraph({
   );
 
   const flow_endings = computeAllEdgeEndPositions(
-    steps.filter((step) => step.type == "AnimateEdge").map((step) => step.edge),
+    steps.filter((step) => step.type == "AnimateEdge").map((step) => step.flow),
     node_style,
     NODES,
   );
@@ -60,7 +60,7 @@ export function SceneGraph({
         )
         .map((step) => {
           const element_underlying =
-            step.type == "AnimateNode" ? step.node : step.edge;
+            step.type == "AnimateNode" ? step.node : step.flow;
 
           const type = step.type == "AnimateNode" ? "Node" : "Flow";
 

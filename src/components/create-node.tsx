@@ -8,7 +8,6 @@ export class NodeStyleProperties {
   corner_radius: number = 5;
 }
 
-/// TODO: Handle spinning all elements in a circle
 export function CreateNode({
   id,
   node,

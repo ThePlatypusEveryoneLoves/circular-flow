@@ -14,6 +14,8 @@ import { STEPS } from "./data/animations";
 gsap.registerPlugin(useGSAP, DrawSVGPlugin, ScrollTrigger, ScrollSmoother);
 
 export function App() {
+  // TODO: Handle mobile
+  // TODO: Create dotted background
 
   return (
     <div className="w-full min-h-screen">

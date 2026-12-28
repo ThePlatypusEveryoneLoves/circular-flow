@@ -53,7 +53,7 @@ export function createTimeline(
       Object.values(steps)
         .flat()
         .filter((step) => step.type == "AnimateEdge")
-        .map((step) => step.edge),
+        .map((step) => step.flow),
     ),
   ];
 
@@ -105,12 +105,12 @@ function addStep(
     return timeline;
   }
 
-  const target_element = step.type == "AnimateNode" ? step.node : step.edge;
+  const target_element = step.type == "AnimateNode" ? step.node : step.flow;
   let target_class = `.${target_element}`;
 
   const [tween_func, vars] = STEP_VARS[step.animation.type];
 
-  // (Weird) edge case to deal with — GSAP can't animate drawing text, so the target class for the actual draw animation must be changed
+  // (Weird) flow case to deal with — GSAP can't animate drawing text, so the target class for the actual draw animation must be changed
   // Text must be animated separately so we also do that here
   if (step.type == "AnimateNode" && step.animation.type == "draw") {
     timeline.from(

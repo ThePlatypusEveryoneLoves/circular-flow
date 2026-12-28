@@ -63,14 +63,14 @@ export const STEPS: Record<string, AnimationStep[]> = {
   next: [
     {
       type: "AnimateEdge",
-      edge: "profit",
+      flow: "profit",
       animation: {
         type: "draw",
       },
     },
     {
       type: "AnimateEdge",
-      edge: "wages",
+      flow: "wages",
       animation: {
         type: "draw",
       },

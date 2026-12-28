@@ -49,41 +49,6 @@ export function CatmullRomToBezierString(
   return `${path_start} ${spline_points.join(" ")}`;
 }
 
-function getPoints(
-  flow: FlowUnderlying,
-  flow_endings: ComputedFlowEndPosition,
-): [number, number][] {
-  const start = flow_endings.start;
-  const end = flow_endings.end;
-
-  const delta_x = Math.abs(start[0] - end[0]) / 3;
-  const delta_y = Math.abs(start[1] - end[1]) / 3;
-
-  const midpoint_1: [number, number] = [0, 0],
-    midpoint_2: [number, number] = [0, 0];
-  if (flow.start.direction == "left" || flow.start.direction == "right") {
-    midpoint_1[0] =
-      start[0] + (flow.start.direction == "left" ? -delta_x : delta_x);
-    midpoint_1[1] = start[1];
-  } else {
-    midpoint_1[0] = start[0];
-    midpoint_1[1] =
-      start[1] + (flow.start.direction == "bottom" ? delta_y : -delta_y);
-  }
-
-  if (flow.end.direction == "left" || flow.end.direction == "right") {
-    midpoint_2[0] =
-      end[0] + (flow.end.direction == "left" ? -delta_x : delta_x);
-    midpoint_2[1] = end[1];
-  } else {
-    midpoint_2[0] = end[0];
-    midpoint_2[1] =
-      end[1] + (flow.end.direction == "bottom" ? delta_y : -delta_y);
-  }
-
-  return [midpoint_1, midpoint_2];
-}
-
 export function AutoPathToBezierString(
   flow: FlowUnderlying,
   flow_endings: ComputedFlowEndPosition,
@@ -119,20 +84,24 @@ export function AutoPathToBezierString(
   return `M ${start.join(" ")} C ${[midpoint_1, midpoint_2, end].join(" ")}`;
 }
 
+// TODO: tiny rectangle visible where a flow meets a node. Likely the path's stroke
+// (width 2, butt cap) running all the way to the endpoint and poking out past the
+// arrowhead's narrow tip (refX = 10 puts the tip exactly at the path end).
 export function CreateEdgeMarker() {
   return (
     <defs>
       {/* A marker to be used as an arrowhead */}
       <marker
-        id="edge-end-marker"
+        id="flow-arrow-end"
         viewBox="0 0 10 10"
-        refX="5"
+        refX="10"
         refY="5"
-        markerWidth="6"
-        markerHeight="6"
+        markerWidth="12"
+        markerHeight="12"
+        markerUnits="userSpaceOnUse"
         orient="auto-start-reverse"
       >
-        <path d="M 0 0 L 10 5 L 0 10 z" />
+        <path d="M0 0L10 5L0 10z" fill="#000000" />
       </marker>
     </defs>
   );
@@ -156,20 +125,14 @@ export function CreateEdge({
 
   return (
     <g className="graph-element">
-      {/* temporary points for tracking*/}
-      {getPoints(flow, flow_endings).map((point, idx) => (
-        <circle cx={point[0]} cy={point[1]} r={2} key={idx} />
-      ))}
-      {/*<marker>*/}
       <path
         className={id}
         d={points}
         strokeWidth={2}
         fill={"none"}
         stroke={"black"}
-        markerEnd="edge-end-marker"
+        markerEnd="url(#flow-arrow-end)"
       />
-      {/*</marker>*/}
     </g>
   );
 }
