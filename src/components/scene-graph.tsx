@@ -37,11 +37,7 @@ export function SceneGraph({
           "Scene hasn't been constructed yet. This should never occur!",
         );
       }
-      createTimeline(
-        stepTimeline,
-        scene_element,
-        node_style,
-      );
+      createTimeline(stepTimeline, scene_element, node_style);
     },
     { scope: scene_ref },
   );
@@ -106,7 +102,7 @@ export function SceneGraph({
           className="w-full h-full"
           viewBox={`0 0 ${VIEWPORT_WIDTH} ${VIEWPORT_HEIGHT}`}
         >
-          <CreateEdgeMarker /> {/* TODO: Actually get markers to work */}
+          <CreateEdgeMarker />
           {[...elements.entries().map(([, node]) => node)]}
         </svg>
       </div>

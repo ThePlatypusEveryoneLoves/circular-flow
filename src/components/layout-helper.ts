@@ -11,6 +11,7 @@ import {
   type FlowUnderlying,
   type Node,
   type PlacementKey,
+  type Point,
 } from "@/models/nodes";
 import type { NodeStyleProperties } from "./create-node";
 
@@ -27,9 +28,9 @@ const END_OFFSET: Record<FlowEndDirection, number> = {
 export function computeNodeEdgeEndPositions(
   num_flows: number,
   direction: FlowEndDirection,
-  node_midpoint: { x: number; y: number },
+  node_midpoint: Point,
   style: NodeStyleProperties,
-): [number, number][] {
+): Point[] {
   // `node_midpoint` stores the midpoint x and y which means we subtract by half of each direction to get the top left corner
 
   const left = node_midpoint.x - style.width / 2;
@@ -45,7 +46,7 @@ export function computeNodeEdgeEndPositions(
       (_, idx) => top + (style.height / (num_flows + 1)) * (idx + 1), // Since idx starts at 0
     );
 
-    return Array.from({ length: num_flows }, (_, idx) => [x, y[idx]!] as const);
+    return Array.from({ length: num_flows }, (_, idx) => ({ x, y: y[idx]! }));
   } else {
     // flows should be laid out horizontally
     const y = direction == "top" ? top : top + style.height;
@@ -56,7 +57,7 @@ export function computeNodeEdgeEndPositions(
       (_, idx) => left + (style.width / (num_flows + 1)) * (idx + 1), // Since idx starts at 0
     );
 
-    return Array.from({ length: num_flows }, (_, idx) => [x[idx]!, y] as const);
+    return Array.from({ length: num_flows }, (_, idx) => ({ x: x[idx]!, y }));
   }
 }
 
@@ -77,7 +78,7 @@ export function getOppositeEnding(
 export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
   flows: T[],
   common_end_dir: FlowEndPlacement,
-  node_midpoints: Record<Node, { x: number; y: number }>,
+  node_midpoints: Record<Node, { midpoint: Point }>,
 ) {
   // Calculations (assumming y-up, hence the minus on a.y):
   // right:  mod(arctan(-a.y, a.x) + 2π + π, 2π)
@@ -85,7 +86,7 @@ export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
   // top:    mod(arctan(-a.y, a.x) + 2π + 3π/2, 2π)
   // bottom: 2π - mod(arctan(-a.y, a.x) + 2π + π/2, 2π)
 
-  const common_end_node = node_midpoints[common_end_dir.node];
+  const common_node_pos = node_midpoints[common_end_dir.node].midpoint;
 
   return flows
     .map((flow) => {
@@ -94,10 +95,10 @@ export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
         common_end_dir,
       );
 
-      const opposite_end_node = node_midpoints[opposite_ending.node];
+      const opposite_node_pos = node_midpoints[opposite_ending.node].midpoint;
 
-      const x_delta = opposite_end_node.x - common_end_node.x;
-      const y_delta = opposite_end_node.y - common_end_node.y;
+      const x_delta = opposite_node_pos.x - common_node_pos.x;
+      const y_delta = opposite_node_pos.y - common_node_pos.y;
 
       let angle =
         (Math.atan2(y_delta, x_delta) +
@@ -122,7 +123,7 @@ export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
 export function computeAllEdgeEndPositions(
   flows: Flow[],
   node_style: NodeStyleProperties,
-  node_midpoints: Record<Node, { x: number; y: number }>,
+  node_midpoints: Record<Node, { midpoint: Point }>,
 ): Map<Flow, ComputedFlowEndPosition> {
   const deduped_flows = Array.from(new Set(flows));
 
@@ -136,10 +137,7 @@ export function computeAllEdgeEndPositions(
   const flow_end_buckets: Map<PlacementKey, { flow: Flow; side: FlowSide }[]> =
     Map.groupBy(flow_end_sides, (flow) => toKey(FLOWS[flow.flow][flow.side]));
 
-  const flow_ends: Map<
-    Flow,
-    { start: [number, number]; end: [number, number] }
-  > = new Map();
+  const flow_ends: Map<Flow, { start: Point; end: Point }> = new Map();
 
   for (const [key, flows] of flow_end_buckets) {
     const parsed_key = fromKey(key);
@@ -153,15 +151,15 @@ export function computeAllEdgeEndPositions(
     const coordinates = computeNodeEdgeEndPositions(
       sorted_flows.length,
       parsed_key.direction,
-      node_midpoints[parsed_key.node],
+      node_midpoints[parsed_key.node].midpoint,
       node_style,
     );
 
     coordinates.forEach((coordinate, idx) => {
       const flow = sorted_flows[idx]!;
       const flow_end = flow_ends.get(flow.flow) || {
-        start: [0, 0],
-        end: [0, 0],
+        start: { x: 0, y: 0 },
+        end: { x: 0, y: 0 },
       };
 
       if (flow.side == "start") {

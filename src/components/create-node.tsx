@@ -21,8 +21,8 @@ export function CreateNode({
     <g className={`${id} graph-element`}>
       <rect
         className={`${id}-box`}
-        x={node.x - style.width / 2}
-        y={node.y - style.height / 2}
+        x={node.midpoint.x - style.width / 2}
+        y={node.midpoint.y - style.height / 2}
         width={style.width}
         height={style.height}
         rx={style.corner_radius}
@@ -33,8 +33,8 @@ export function CreateNode({
       />
       <text
         className={`${id}-text`}
-        x={node.x}
-        y={node.y}
+        x={node.midpoint.x}
+        y={node.midpoint.y}
         width="auto"
         height="auto"
         stroke="#000000FF"

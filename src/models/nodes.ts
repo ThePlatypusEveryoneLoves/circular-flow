@@ -1,67 +1,101 @@
+export type Point = {
+  x: number;
+  y: number;
+};
+
+export const add_points = (a: Point, b: Point): Point => ({
+  x: a.x + b.x,
+  y: a.y + b.y,
+});
+
+export const subtract_points = (a: Point, b: Point): Point => ({
+  x: a.x - b.x,
+  y: a.y - b.y,
+});
+
+export const divide_points = (a: Point, scalar: number): Point => ({
+  x: a.x / scalar,
+  y: a.y / scalar,
+});
 export type NodeType = "actor" | "market";
 
 export type NodeUnderlying = {
   type: NodeType;
   name: string;
-  x: number;
-  y: number;
+  midpoint: Point;
 };
 
 export const NODES = {
   households: {
     type: "actor",
     name: "Households",
-    x: 1200,
-    y: 400,
+    midpoint: {
+      x: 1200,
+      y: 400,
+    },
   },
 
   businesses: {
     type: "actor",
     name: "Businesses",
-    x: 400,
-    y: 400,
+    midpoint: {
+      x: 400,
+      y: 400,
+    },
   },
 
   government: {
     type: "actor",
     name: "Government",
-    x: 925,
-    y: 400,
+    midpoint: {
+      x: 925,
+      y: 400,
+    },
   },
 
   central_bank: {
     type: "actor",
     name: "Central Bank",
-    x: 675,
-    y: 275,
+    midpoint: {
+      x: 675,
+      y: 275,
+    },
   },
 
   product_market: {
     type: "market",
     name: "Product Market",
-    x: 800,
-    y: 700,
+    midpoint: {
+      x: 800,
+      y: 700,
+    },
   },
 
   resource_market: {
     type: "market",
     name: "Resource Market",
-    x: 800,
-    y: 100,
+    midpoint: {
+      x: 800,
+      y: 100,
+    },
   },
 
   financial_market: {
     type: "market",
     name: "Financial Market",
-    x: 675,
-    y: 500,
+    midpoint: {
+      x: 675,
+      y: 500,
+    },
   },
 
   currency_market: {
     type: "market",
     name: "Currency Market",
-    x: 0,
-    y: 0,
+    midpoint: {
+      x: 0,
+      y: 0,
+    },
   },
 } as const satisfies Record<string, NodeUnderlying>;
 
@@ -69,7 +103,7 @@ export type Node = keyof typeof NODES;
 
 /**  `Auto` constructs a bezier curve using two end points. */
 export type FlowCurve =
-  { type: "auto" } | { type: "manual"; path: [number, number][] };
+  { type: "auto" } | { type: "manual"; path: Point[] };
 
 export type FlowEndDirection = "top" | "bottom" | "left" | "right";
 
@@ -128,8 +162,8 @@ export function fromKey(k: PlacementKey): FlowEndPlacement {
 }
 
 export type ComputedFlowEndPosition = {
-  start: [number, number];
-  end: [number, number];
+  start: Point;
+  end: Point;
 };
 
 export type ElementType = "Node" | "Flow";

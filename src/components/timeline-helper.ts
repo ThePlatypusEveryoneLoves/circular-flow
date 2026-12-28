@@ -4,7 +4,14 @@ import type {
   AnimationStepLabel,
   ElementAnimationType,
 } from "@/models/animation";
-import { FLOWS, NODES, type Flow, type Node } from "@/models/nodes";
+import {
+  FLOWS,
+  NODES,
+  subtract_points,
+  type Flow,
+  type Node,
+  type Point,
+} from "@/models/nodes";
 import { gsap } from "gsap";
 import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "./scene-graph";
 import { computeAllEdgeEndPositions } from "./layout-helper";
@@ -48,6 +55,15 @@ export function createTimeline(
     },
   });
 
+  const nodes = [
+    ...new Set(
+      Object.values(steps)
+        .flat()
+        .filter((step) => step.type == "AnimateNode")
+        .map((step) => step.node),
+    ),
+  ];
+
   const flows = [
     ...new Set(
       Object.values(steps)
@@ -70,6 +86,7 @@ export function createTimeline(
         scene_element,
         untranslated_pos,
         step,
+        nodes,
         flows,
         node_style,
       );
@@ -85,6 +102,7 @@ function addStep(
   scene_element: HTMLDivElement,
   untranslated_pos: string,
   step: AnimationStep,
+  nodes: Node[],
   flows: Flow[],
   node_style: NodeStyleProperties,
 ): gsap.core.Timeline {
@@ -98,6 +116,7 @@ function addStep(
       scene_element,
       positionParameter,
       step.animation.duration ?? DEFAULT_DURATION,
+      nodes,
       flows,
       node_style,
     );
@@ -195,24 +214,20 @@ function createOffsetGSAPParameter(
  *
  *  https://en.wikipedia.org/wiki/2D_rotation#Formulation
  */
-function rotatePointSVG(
-  { x, y }: { x: number; y: number },
-  { origin_x, origin_y }: { origin_x: number; origin_y: number },
-  theta: number,
-) {
+function rotatePointSVG(point: Point, origin: Point, theta: number): Point {
   // SVG coordinates where (0,0) is the top to cartesian coordinates where the center of the SVG is (0,0)
-  const world_x = x - origin_x;
+  const world_x = point.x - origin.x;
 
   // Y axis is flipped in SVG coordinates but the rotation still works
-  const world_y = y - origin_y;
+  const world_y = point.y - origin.y;
 
   const x_prime = world_x * Math.cos(theta) - world_y * Math.sin(theta);
   const y_prime = world_x * Math.sin(theta) + world_y * Math.cos(theta);
 
   // Back into svg coordinates
   return {
-    x: x_prime + origin_x,
-    y: y_prime + origin_y,
+    x: x_prime + origin.x,
+    y: y_prime + origin.y,
   };
 }
 
@@ -221,13 +236,16 @@ function rotateScene(
   scene_element: HTMLDivElement,
   positionParameter: string,
   duration: number,
+  nodes: Node[],
   flows: Flow[],
   node_style: NodeStyleProperties,
 ): gsap.core.Timeline {
   const angle = { theta: 0 };
 
-  const origin_x = VIEWPORT_WIDTH / 2;
-  const origin_y = VIEWPORT_HEIGHT / 2;
+  const origin: Point = {
+    x: VIEWPORT_WIDTH / 2,
+    y: VIEWPORT_HEIGHT / 2,
+  };
 
   timeline.fromTo(
     angle,
@@ -237,43 +255,25 @@ function rotateScene(
       duration,
       immediateRender: false,
       onUpdate: () => {
-        const node_midpoints_prime = Object.fromEntries(
-          Object.entries(NODES).map(([target_element, { x, y }]) => [
-            target_element,
-            rotatePointSVG({ x, y }, { origin_x, origin_y }, angle.theta),
-          ]),
-        ) as Record<Node, { x: number; y: number }>;
+        const node_midpoints_prime =
+          computeRotatedNodes(origin, angle.theta);
 
-        Object.entries(node_midpoints_prime).forEach(
-          ([target_element, { x, y }]) => {
-            const target_class = `.${target_element}`;
-            // x and y are offsets, not the actual value
-            gsap.set(target_class, {
-              x: x - NODES[target_element as Node].x,
-              y: y - NODES[target_element as Node].y,
-            });
-          },
-        );
+        nodes.forEach((node) => {
+          const new_midpoint = node_midpoints_prime[node].midpoint;
+          const old_midpoint = NODES[node].midpoint;
 
-        const flow_endings = computeAllEdgeEndPositions(
+          const target_class = `.${node}`;
+          gsap.set(target_class, subtract_points(new_midpoint, old_midpoint));
+        });
+
+        const flow_points = computeRotatedFlows(
+          node_midpoints_prime,
           flows,
           node_style,
-          node_midpoints_prime,
         );
 
-        // TODO: handle manual points
         flows.forEach((flow) => {
-          // @ts-expect-error No flows are currently set to have a manually set curve
-          if (FLOWS[flow].curve.type == "manual") {
-            throw new Error("Cannot handle manual curves for now");
-          }
-
-          const points = AutoPathToBezierString(
-            FLOWS[flow],
-            flow_endings.get(flow)!,
-          );
-
-          gsap.set(`.${flow}`, { attr: { d: points } });
+          gsap.set(`.${flow}`, { attr: { d: flow_points[flow]! } });
         });
       },
     },
@@ -281,4 +281,45 @@ function rotateScene(
   );
 
   return timeline;
+}
+
+function computeRotatedNodes(
+  origin: Point,
+  theta: number,
+): Record<Node, { midpoint: Point }> {
+  return Object.fromEntries(
+    Object.entries(NODES).map(([target_element, { midpoint }]) => [
+      target_element as Node,
+      {
+        midpoint: rotatePointSVG(midpoint, origin, theta),
+      },
+    ]),
+  ) as Record<Node, { midpoint: Point }>;
+}
+
+function computeRotatedFlows(
+  node_midpoints_prime: Record<Node, { midpoint: Point }>,
+  flows: Flow[],
+  node_style: NodeStyleProperties,
+) {
+  const flow_endings = computeAllEdgeEndPositions(
+    flows,
+    node_style,
+    node_midpoints_prime,
+  );
+
+  // TODO: handle manual points
+  return Object.fromEntries(
+    flows.map((flow) => {
+      let points: string;
+      // @ts-expect-error No flows are currently set to have a manually set curve
+      if (FLOWS[flow].curve.type == "manual") {
+        throw new Error("Cannot handle manual curves for now");
+      } else {
+        points = AutoPathToBezierString(FLOWS[flow], flow_endings.get(flow)!);
+      }
+
+      return [flow, points];
+    }),
+  ) as Record<Flow, string>;
 }

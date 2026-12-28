@@ -1,31 +1,20 @@
-import type {
-  ComputedFlowEndPosition,
-  Flow,
-  FlowUnderlying,
+import {
+  add_points,
+  divide_points,
+  subtract_points,
+  type ComputedFlowEndPosition,
+  type Flow,
+  type FlowUnderlying,
+  type Point,
 } from "@/models/nodes";
 
 export function CatmullRomToBezierString(
-  points: [number, number][],
+  points: Point[],
   flow_endings: ComputedFlowEndPosition,
 ): string {
-  const add_points = (
-    a: [number, number],
-    b: [number, number],
-  ): [number, number] => [a[0] + b[0], a[1] + b[1]];
-
-  const subtract_points = (
-    a: [number, number],
-    b: [number, number],
-  ): [number, number] => [a[0] - b[0], a[1] - b[1]];
-
-  const divide_points = (
-    a: [number, number],
-    scalar: number,
-  ): [number, number] => [a[0] / scalar, a[1] / scalar];
-
   const full = [flow_endings.start, ...points, flow_endings.end];
 
-  const path_start = `M ${points[0]![0]} ${points[0]![1]}`;
+  const path_start = `M ${points[0]!.x} ${points[0]!.y}`;
 
   const spline_points = Array.from(
     { length: full.length - 3 },
@@ -43,7 +32,7 @@ export function CatmullRomToBezierString(
     );
     const b_3 = full[i + 2]!;
 
-    return `C ${b_1.join(",")} ${b_2.join(",")} ${b_3.join(",")}`;
+    return `C ${b_1.x} ${b_1.y} ${b_2.x} ${b_2.y} ${b_3.x} ${b_3.y}`;
   });
 
   return `${path_start} ${spline_points.join(" ")}`;
@@ -56,32 +45,31 @@ export function AutoPathToBezierString(
   const start = flow_endings.start;
   const end = flow_endings.end;
 
-  const delta_x = Math.abs(start[0] - end[0]) / 3;
-  const delta_y = Math.abs(start[1] - end[1]) / 3;
+  const delta_x = Math.abs(start.x - end.x) / 3;
+  const delta_y = Math.abs(start.y - end.y) / 3;
 
-  const midpoint_1: [number, number] = [0, 0],
-    midpoint_2: [number, number] = [0, 0];
+  const midpoint_1: Point = { x: 0, y: 0 },
+    midpoint_2: Point = { x: 0, y: 0 };
   if (flow.start.direction == "left" || flow.start.direction == "right") {
-    midpoint_1[0] =
-      start[0] + (flow.start.direction == "left" ? -delta_x : delta_x);
-    midpoint_1[1] = start[1];
+    midpoint_1.x =
+      start.x + (flow.start.direction == "left" ? -delta_x : delta_x);
+    midpoint_1.y = start.y;
   } else {
-    midpoint_1[0] = start[0];
-    midpoint_1[1] =
-      start[1] + (flow.start.direction == "bottom" ? delta_y : -delta_y);
+    midpoint_1.x = start.x;
+    midpoint_1.y =
+      start.y + (flow.start.direction == "bottom" ? delta_y : -delta_y);
   }
 
   if (flow.end.direction == "left" || flow.end.direction == "right") {
-    midpoint_2[0] =
-      end[0] + (flow.end.direction == "left" ? -delta_x : delta_x);
-    midpoint_2[1] = end[1];
+    midpoint_2.x = end.x + (flow.end.direction == "left" ? -delta_x : delta_x);
+    midpoint_2.y = end.y;
   } else {
-    midpoint_2[0] = end[0];
-    midpoint_2[1] =
-      end[1] + (flow.end.direction == "bottom" ? delta_y : -delta_y);
+    midpoint_2.x = end.x;
+    midpoint_2.y =
+      end.y + (flow.end.direction == "bottom" ? delta_y : -delta_y);
   }
 
-  return `M ${start.join(" ")} C ${[midpoint_1, midpoint_2, end].join(" ")}`;
+  return `M ${start.x} ${start.y} C ${[midpoint_1, midpoint_2, end].flatMap((point) => [point.x, point.y]).join(" ")}`;
 }
 
 // TODO: tiny rectangle visible where a flow meets a node. Likely the path's stroke
@@ -106,7 +94,7 @@ export function CreateEdgeMarker() {
     </defs>
   );
 }
-// TODO
+
 export function CreateEdge({
   id,
   flow,
