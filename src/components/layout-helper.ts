@@ -89,9 +89,9 @@ function getNodeSideMidpoint(
     case "bottom":
       return add_points(node_midpoint, { x: 0, y: node_style.height / 2 });
     case "left":
-      return add_points(node_midpoint, { x: -node_style.height / 2, y: 0 });
+      return add_points(node_midpoint, { x: -node_style.width / 2, y: 0 });
     case "right":
-      return add_points(node_midpoint, { x: -node_style.height / 2, y: 0 });
+      return add_points(node_midpoint, { x: -node_style.width / 2, y: 0 });
   }
 }
 export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
