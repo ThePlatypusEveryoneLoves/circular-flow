@@ -64,7 +64,7 @@ export function computeNodeEdgeEndPositions(
 export function getOppositeEnding(
   flow: FlowUnderlying,
   end_dir: FlowEndPlacement,
-) {
+): FlowEndPlacement {
   if (
     flow.start.node == end_dir.node &&
     flow.start.direction == end_dir.direction
@@ -78,22 +78,22 @@ export function getOppositeEnding(
 export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
   flows: T[],
   common_end_dir: FlowEndPlacement,
-  node_midpoints: Record<Node, { midpoint: Point }>,
-) {
+  node_midpoints: Partial<Record<Node, { midpoint: Point }>>,
+): T[] {
   // Calculations (assumming y-up, hence the minus on a.y):
   // right:  mod(arctan(-a.y, a.x) + 2π + π, 2π)
   // left:   2π - mod(arctan(-a.y, a.x) + 2π + 2π, 2π)
   // top:    mod(arctan(-a.y, a.x) + 2π + 3π/2, 2π)
   // bottom: 2π - mod(arctan(-a.y, a.x) + 2π + π/2, 2π)
 
-  const common_node_pos = node_midpoints[common_end_dir.node].midpoint;
+  const common_node_pos = node_midpoints[common_end_dir.node]!.midpoint;
 
   return flows
     .map((flow) => {
       const flow_info = FLOWS[flow.flow];
       const opposite_ending = getOppositeEnding(flow_info, common_end_dir);
 
-      const opposite_node_pos = node_midpoints[opposite_ending.node].midpoint;
+      const opposite_node_pos = node_midpoints[opposite_ending.node]!.midpoint;
 
       const x_delta = opposite_node_pos.x - common_node_pos.x;
       const y_delta = opposite_node_pos.y - common_node_pos.y;
@@ -158,7 +158,7 @@ export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
 export function computeAllEdgeEndPositions(
   flows: Flow[],
   node_style: NodeStyleProperties,
-  node_midpoints: Record<Node, { midpoint: Point }>,
+  node_midpoints: Partial<Record<Node, { midpoint: Point }>>,
 ): Map<Flow, ComputedFlowEndPosition> {
   const deduped_flows = Array.from(new Set(flows));
 
@@ -186,7 +186,7 @@ export function computeAllEdgeEndPositions(
     const coordinates = computeNodeEdgeEndPositions(
       sorted_flows.length,
       parsed_key.direction,
-      node_midpoints[parsed_key.node].midpoint,
+      node_midpoints[parsed_key.node]!.midpoint,
       node_style,
     );
 

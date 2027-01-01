@@ -1,4 +1,5 @@
 import { type Node, type NodeUnderlying } from "@/models/nodes";
+import type { ReactNode } from "react";
 
 export class NodeStyleProperties {
   width: number = 160;
@@ -16,7 +17,7 @@ export function CreateNode({
   id: Node;
   node: NodeUnderlying;
   style: NodeStyleProperties;
-}) {
+}) : ReactNode{
   return (
     <g className={`${id} graph-element`}>
       <rect

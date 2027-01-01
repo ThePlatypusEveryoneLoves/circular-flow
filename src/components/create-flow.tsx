@@ -7,6 +7,7 @@ import {
   type FlowUnderlying,
   type Point,
 } from "@/models/nodes";
+import type { ReactNode } from "react";
 
 export function CatmullRomToBezierString(
   points: Point[],
@@ -75,7 +76,7 @@ export function AutoPathToBezierString(
 // TODO: tiny rectangle visible where a flow meets a node. Likely the path's stroke
 // (width 2, butt cap) running all the way to the endpoint and poking out past the
 // arrowhead's narrow tip (refX = 10 puts the tip exactly at the path end).
-export function CreateEdgeMarker() {
+export function CreateEdgeMarker(): ReactNode {
   return (
     <defs>
       {/* A marker to be used as an arrowhead */}
@@ -103,7 +104,7 @@ export function CreateEdge({
   id: Flow;
   flow: FlowUnderlying;
   flow_endings: ComputedFlowEndPosition;
-}) {
+}): ReactNode {
   let points: string;
   if (flow.curve.type == "manual") {
     points = CatmullRomToBezierString(flow.curve.path, flow_endings);

@@ -159,7 +159,7 @@ function addStep(
   return timeline;
 }
 
-function isOffset(position: string) {
+function isOffset(position: string): boolean {
   return position.includes("@");
 }
 
@@ -167,7 +167,7 @@ function isOffset(position: string) {
 function createOffsetGSAPParameter(
   timeline: gsap.core.Timeline,
   untranslated_pos: string,
-) {
+): string {
   if (!isOffset(untranslated_pos)) {
     throw new Error(
       `createOffsetGSAPParameter did not receive an offset position ${untranslated_pos}`,
@@ -255,11 +255,10 @@ function rotateScene(
       duration,
       immediateRender: false,
       onUpdate: () => {
-        const node_midpoints_prime =
-          computeRotatedNodes(origin, angle.theta);
+        const node_midpoints_prime = computeRotatedNodes(origin, angle.theta);
 
         nodes.forEach((node) => {
-          const new_midpoint = node_midpoints_prime[node].midpoint;
+          const new_midpoint = node_midpoints_prime[node]!.midpoint;
           const old_midpoint = NODES[node].midpoint;
 
           const target_class = `.${node}`;
@@ -286,7 +285,7 @@ function rotateScene(
 function computeRotatedNodes(
   origin: Point,
   theta: number,
-): Record<Node, { midpoint: Point }> {
+): Partial<Record<Node, { midpoint: Point }>> {
   return Object.fromEntries(
     Object.entries(NODES).map(([target_element, { midpoint }]) => [
       target_element as Node,
@@ -294,14 +293,14 @@ function computeRotatedNodes(
         midpoint: rotatePointSVG(midpoint, origin, theta),
       },
     ]),
-  ) as Record<Node, { midpoint: Point }>;
+  ) as Partial<Record<Node, { midpoint: Point }>>;
 }
 
 function computeRotatedFlows(
-  node_midpoints_prime: Record<Node, { midpoint: Point }>,
+  node_midpoints_prime: Partial<Record<Node, { midpoint: Point }>>,
   flows: Flow[],
   node_style: NodeStyleProperties,
-) {
+): Partial<Record<Flow, string>> {
   const flow_endings = computeAllEdgeEndPositions(
     flows,
     node_style,
@@ -321,5 +320,5 @@ function computeRotatedFlows(
 
       return [flow, points];
     }),
-  ) as Record<Flow, string>;
+  ) as Partial<Record<Flow, string>>;
 }

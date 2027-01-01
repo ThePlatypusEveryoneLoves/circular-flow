@@ -10,11 +10,11 @@ import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { SceneGraph } from "./components/scene-graph";
 import { NodeStyleProperties } from "./components/create-node";
 import { STEPS } from "./data/animations";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 gsap.registerPlugin(useGSAP, DrawSVGPlugin, ScrollTrigger, ScrollSmoother);
 
-export function App() {
+export function App(): ReactNode {
   // TODO: Handle mobile
 
   return (
@@ -32,7 +32,7 @@ export function App() {
   );
 }
 
-function DottedBackground() {
+function DottedBackground(): ReactNode {
   const y_movement = useRef(0);
   useGSAP(() => {
     ScrollTrigger.create({

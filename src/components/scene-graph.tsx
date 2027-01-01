@@ -25,7 +25,7 @@ export function SceneGraph({
 }: {
   stepTimeline: Record<AnimationStepLabel, AnimationStep[]>;
   node_style: NodeStyleProperties;
-}) {
+}): ReactNode {
   const steps = Object.values(stepTimeline).flat();
 
   const scene_ref = useRef<HTMLDivElement>(null);

@@ -14,6 +14,9 @@ export default defineConfig({
     reactEslint.configs.flat["jsx-runtime"],
     hooksEslint.configs.flat.recommended,
   ],
+  rules: {
+    "@typescript-eslint/explicit-function-return-type": "error",
+  },
 
   // Configure language/parsing options
   languageOptions: {
