@@ -129,7 +129,7 @@ function addStep(
 
   // (Weird) flow case to deal with — GSAP can't animate drawing text, so the target class for the actual draw animation must be changed
   // Text must be animated separately so we also do that here
-  if (step.type == "AnimateNode" && step.animation.type == "draw") {
+  if (step.animation.type == "draw") {
     timeline.from(
       `.${target_element}-text tspan`,
       {
@@ -142,7 +142,10 @@ function addStep(
       positionParameter,
     );
 
-    target_class = `.${target_element}-box`;
+    target_class =
+      step.type == "AnimateNode"
+        ? `.${target_element}-box`
+        : `.${target_element}-path`;
   }
 
   timeline[tween_func](
@@ -248,7 +251,7 @@ function rotateScene(
         );
 
         flows.forEach((flow) => {
-          gsap.set(`.${flow}`, { attr: { d: flow_points[flow]! } });
+          gsap.set(`.${flow}-path`, { attr: { d: flow_points[flow]! } });
         });
       },
     },

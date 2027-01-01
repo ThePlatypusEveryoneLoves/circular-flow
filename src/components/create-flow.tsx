@@ -113,15 +113,27 @@ export function CreateEdge({
   }
 
   return (
-    <g className="graph-element">
+    <g className={`${id} graph-element`}>
       <path
-        className={id}
+        className={`${id}-path`}
+        id={`${id}-path`}
         d={points}
         strokeWidth={2}
         fill={"none"}
         stroke={"black"}
         // markerEnd="url(#flow-arrow-end)"
       />
+      <text
+        className={`${id}-text`}
+        stroke="#000000FF"
+        dy={-4}
+      >
+        <textPath startOffset="50%" textAnchor="middle" href={`#${id}-path`}>
+          {Array.from(flow.name).map((char, idx) => (
+            <tspan key={idx}>{char}</tspan>
+          ))}
+        </textPath>
+      </text>
     </g>
   );
 }

@@ -1,5 +1,6 @@
 // TODO: Make this generalizable to more than just the circular flow lol
 import {
+  add_points,
   FLOWS,
   fromKey,
   NODES,
@@ -14,7 +15,7 @@ import {
   type PlacementKey,
   type Point,
 } from "@/models/nodes";
-import type { NodeStyleProperties } from "./create-node";
+import { type NodeStyleProperties } from "./create-node";
 import { AutoPathToBezierString } from "./create-flow";
 
 const END_OFFSET: Record<FlowEndDirection, number> = {
@@ -77,10 +78,27 @@ export function getOppositeEnding(
   }
 }
 
+function getNodeSideMidpoint(
+  node_midpoint: Point,
+  direction: FlowEndDirection,
+  node_style: NodeStyleProperties,
+): Point {
+  switch (direction) {
+    case "top":
+      return add_points(node_midpoint, { x: 0, y: -node_style.height / 2 });
+    case "bottom":
+      return add_points(node_midpoint, { x: 0, y: node_style.height / 2 });
+    case "left":
+      return add_points(node_midpoint, { x: -node_style.height / 2, y: 0 });
+    case "right":
+      return add_points(node_midpoint, { x: -node_style.height / 2, y: 0 });
+  }
+}
 export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
   flows: T[],
   common_end_dir: FlowEndPlacement,
   node_midpoints: Partial<Record<Node, { midpoint: Point }>>,
+  node_style: NodeStyleProperties,
 ): T[] {
   // Calculations (assumming y-up, hence the minus on a.y):
   // right:  mod(arctan(-a.y, a.x) + 2π + π, 2π)
@@ -97,8 +115,14 @@ export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
 
       const opposite_node_pos = node_midpoints[opposite_ending.node]!.midpoint;
 
-      const x_delta = opposite_node_pos.x - common_node_pos.x;
-      const y_delta = opposite_node_pos.y - common_node_pos.y;
+      const opposite_node_side_midpoint = getNodeSideMidpoint(
+        opposite_node_pos,
+        opposite_ending.direction,
+        node_style,
+      );
+
+      const x_delta = opposite_node_side_midpoint.x - common_node_pos.x;
+      const y_delta = opposite_node_side_midpoint.y - common_node_pos.y;
 
       let angle =
         (Math.atan2(y_delta, x_delta) +
@@ -183,6 +207,7 @@ export function computeAllEdgeEndPositions(
       flows,
       parsed_key,
       node_midpoints,
+      node_style,
     );
 
     const coordinates = computeNodeEdgeEndPositions(
