@@ -17,6 +17,7 @@ export const divide_points = (a: Point, scalar: number): Point => ({
   x: a.x / scalar,
   y: a.y / scalar,
 });
+
 export type NodeType = "actor" | "market";
 
 export type NodeUnderlying = {

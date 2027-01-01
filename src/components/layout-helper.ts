@@ -90,10 +90,8 @@ export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
 
   return flows
     .map((flow) => {
-      const opposite_ending = getOppositeEnding(
-        FLOWS[flow.flow],
-        common_end_dir,
-      );
+      const flow_info = FLOWS[flow.flow];
+      const opposite_ending = getOppositeEnding(flow_info, common_end_dir);
 
       const opposite_node_pos = node_midpoints[opposite_ending.node].midpoint;
 
@@ -113,11 +111,48 @@ export function sortFlowsByOppositeNode<T extends { flow: Flow }>(
       ) {
         angle = 2 * Math.PI - angle;
       }
+      // Reverse order of flows from the same node edges if they both go in the same order
+      // i.e. if looking from the center of the node to that edge, whether it goes left -> right or right -> left
 
-      return [flow, angle] as const;
+      type NodeEdgeDirection = "right_to_left" | "left_to_right";
+
+      const NodeEdgeDirectionTable: Record<
+        FlowEndDirection,
+        NodeEdgeDirection
+      > = {
+        top: "left_to_right",
+        bottom: "right_to_left",
+        left: "right_to_left",
+        right: "left_to_right",
+      };
+      const edge_reversal =
+        NodeEdgeDirectionTable[flow_info.start.direction] ==
+        NodeEdgeDirectionTable[flow_info.end.direction];
+
+      return [flow, angle, edge_reversal] as const;
     })
-    .toSorted(([, a], [, b]) => a - b)
-    .flatMap(([flow]) => flow);
+    .toSorted(([name1, a, reversal], [name2, b]) => {
+      const angle_diff = a - b;
+      if (a - b != 0) {
+        return angle_diff;
+      }
+
+      // We have to only reverse in one direction (reversing both undoes the first one, so we essentially did nothing)
+      // Therefore, we have to chose one, kinda abritrarily. Luckily, we can just lexiographically compare strings in JS, so we can use that
+      const is_reversal_dir =
+        common_end_dir.node >
+        getOppositeEnding(FLOWS[name1.flow], common_end_dir).node;
+
+      // Sort by name so that names are consistent and reversed correctly no matter how the flows are passed in
+      let name_comparison = name1.flow.localeCompare(name2.flow);
+
+      if (reversal && is_reversal_dir) {
+        name_comparison *= -1;
+      }
+
+      return name_comparison;
+    })
+    .map(([flow]) => flow);
 }
 
 export function computeAllEdgeEndPositions(
