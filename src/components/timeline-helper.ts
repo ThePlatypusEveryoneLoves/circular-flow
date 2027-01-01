@@ -5,7 +5,6 @@ import type {
   ElementAnimationType,
 } from "@/models/animation";
 import {
-  FLOWS,
   NODES,
   subtract_points,
   type Flow,
@@ -14,9 +13,8 @@ import {
 } from "@/models/nodes";
 import { gsap } from "gsap";
 import { VIEWPORT_HEIGHT, VIEWPORT_WIDTH } from "./scene-graph";
-import { computeAllEdgeEndPositions } from "./layout-helper";
+import { computeRotatedFlows, computeRotatedNodes } from "./layout-helper";
 import { NodeStyleProperties } from "./create-node";
-import { AutoPathToBezierString } from "./create-flow";
 const DEFAULT_DURATION = 1;
 
 type TweenFunc = "to" | "from";
@@ -209,28 +207,6 @@ function createOffsetGSAPParameter(
   return positionParameter.toString();
 }
 
-/**
- * Rotates a point around the origin
- *
- *  https://en.wikipedia.org/wiki/2D_rotation#Formulation
- */
-function rotatePointSVG(point: Point, origin: Point, theta: number): Point {
-  // SVG coordinates where (0,0) is the top to cartesian coordinates where the center of the SVG is (0,0)
-  const world_x = point.x - origin.x;
-
-  // Y axis is flipped in SVG coordinates but the rotation still works
-  const world_y = point.y - origin.y;
-
-  const x_prime = world_x * Math.cos(theta) - world_y * Math.sin(theta);
-  const y_prime = world_x * Math.sin(theta) + world_y * Math.cos(theta);
-
-  // Back into svg coordinates
-  return {
-    x: x_prime + origin.x,
-    y: y_prime + origin.y,
-  };
-}
-
 function rotateScene(
   timeline: gsap.core.Timeline,
   scene_element: HTMLDivElement,
@@ -280,45 +256,4 @@ function rotateScene(
   );
 
   return timeline;
-}
-
-function computeRotatedNodes(
-  origin: Point,
-  theta: number,
-): Partial<Record<Node, { midpoint: Point }>> {
-  return Object.fromEntries(
-    Object.entries(NODES).map(([target_element, { midpoint }]) => [
-      target_element as Node,
-      {
-        midpoint: rotatePointSVG(midpoint, origin, theta),
-      },
-    ]),
-  ) as Partial<Record<Node, { midpoint: Point }>>;
-}
-
-function computeRotatedFlows(
-  node_midpoints_prime: Partial<Record<Node, { midpoint: Point }>>,
-  flows: Flow[],
-  node_style: NodeStyleProperties,
-): Partial<Record<Flow, string>> {
-  const flow_endings = computeAllEdgeEndPositions(
-    flows,
-    node_style,
-    node_midpoints_prime,
-  );
-
-  // TODO: handle manual points
-  return Object.fromEntries(
-    flows.map((flow) => {
-      let points: string;
-      // @ts-expect-error No flows are currently set to have a manually set curve
-      if (FLOWS[flow].curve.type == "manual") {
-        throw new Error("Cannot handle manual curves for now");
-      } else {
-        points = AutoPathToBezierString(FLOWS[flow], flow_endings.get(flow)!);
-      }
-
-      return [flow, points];
-    }),
-  ) as Partial<Record<Flow, string>>;
 }
